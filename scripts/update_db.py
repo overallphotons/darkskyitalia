@@ -59,8 +59,19 @@ def clean(site):
 def load(args):
     if args.input:
         return open(args.input, encoding="utf-8", errors="replace").read()
-    req = urllib.request.Request(URL, headers={"User-Agent": "sqm-map-updater/1.0"})
-    return urllib.request.urlopen(req, timeout=120).read().decode("utf-8", "replace")
+    hdr = {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept": "text/html,text/csv,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    req = urllib.request.Request(URL, headers=hdr)
+    try:
+        r = urllib.request.urlopen(req, timeout=120)
+    except Exception as e:
+        sys.exit("Download fallito: %s" % e)
+    txt = r.read().decode("utf-8", "replace")
+    print("HTTP %s, %d caratteri, tipo %s" % (r.status, len(txt), r.headers.get("Content-Type")))
+    return txt
 
 
 def main():
@@ -68,10 +79,17 @@ def main():
     ap.add_argument("--input")
     ap.add_argument("--output", default=os.path.join(HERE, "..", "data", "db.json"))
     args = ap.parse_args()
-    m = re.search(r"<pre>(.*?)</pre>", load(args), re.S)
-    if not m:
-        sys.exit("Formato inatteso: blocco <pre> non trovato")
-    lines = m.group(1).strip().split("\n")
+    txt = load(args)
+    m = re.search(r"<pre[^>]*>(.*?)</pre>", txt, re.S | re.I)
+    if m:
+        lines = m.group(1).strip().split("\n")
+    else:
+        lines = [l for l in txt.strip().split("\n") if l.count(", ") >= 11 or l.count(",") >= 11]
+        if len(lines) < 100:
+            print("Inizio della risposta ricevuta:")
+            print(txt[:600].replace("\r", ""))
+            sys.exit("Formato inatteso: né blocco <pre> né righe CSV trovate")
+        lines = [""] + lines if not re.match(r"\d{4}-", lines[0]) else [""] + lines
     total, rows = 0, []
     for l in lines[1:]:
         p = [x.strip() for x in l.split(", ")]
