@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scarica il database Unihedron (CSV_moon2) e scrive data/db.json con le sole
+"""Scarica il database Unihedron (CSV) e scrive data/db.json con le sole
 misure italiane valide: luna sotto l'orizzonte oppure illuminazione <= 10%.
 Le coordinate vengono approssimate a una griglia di circa 3 km e i nomi degli
 utenti non vengono salvati.
@@ -8,7 +8,7 @@ Uso:  python3 scripts/update_db.py [--input file.html] [--output data/db.json]
 """
 import argparse, datetime, json, math, os, re, sys, urllib.request
 
-URL = "https://unihedron.com/projects/darksky/database/index.php?csvmoon2=true"
+URL = "https://unihedron.com/projects/darksky/database/index.php?csv=true"
 HERE = os.path.dirname(os.path.abspath(__file__))
 POLYS = json.load(open(os.path.join(HERE, "italy.json")))["coordinates"]
 
@@ -63,12 +63,14 @@ def load(args):
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         "Accept": "text/html,text/csv,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://unihedron.com/projects/darksky/database/index.php",
     }
     req = urllib.request.Request(URL, headers=hdr)
     try:
         r = urllib.request.urlopen(req, timeout=120)
     except Exception as e:
-        sys.exit("Download fallito: %s" % e)
+        print("Download fallito: %s" % e)
+        return ""
     txt = r.read().decode("utf-8", "replace")
     print("HTTP %s, %d caratteri, tipo %s" % (r.status, len(txt), r.headers.get("Content-Type")))
     return txt
@@ -80,6 +82,10 @@ def main():
     ap.add_argument("--output", default=os.path.join(HERE, "..", "data", "db.json"))
     args = ap.parse_args()
     txt = load(args)
+    manual = os.path.join(HERE, "..", "data", "unihedron.csv")
+    if not args.input and not re.search(r"<pre|\d{4}-\d\d-\d\d \d\d:", txt) and os.path.exists(manual):
+        print("Download non utilizzabile: uso il file salvato a mano data/unihedron.csv")
+        txt = open(manual, encoding="utf-8", errors="replace").read()
     m = re.search(r"<pre[^>]*>(.*?)</pre>", txt, re.S | re.I)
     if m:
         lines = m.group(1).strip().split("\n")
