@@ -140,7 +140,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);margin-bottom:10p
   <div class="mapbox"><svg id="map" viewBox="0 0 400 460" width="100%" role="img" aria-label="Mappa dell'Italia con i punti di misura SQM" style="display:block;touch-action:none;cursor:grab;background:var(--bg)"></svg></div>
   <div id="lg" style="margin-top:12px;font-size:12px;color:var(--mut)"></div>
   <div id="mi" style="font-size:13px;color:var(--mut);margin-top:6px;min-height:1em"></div>
-  <p style="font-size:9px;line-height:1.45;color:var(--mut);margin:4px 0 0">Include misure del database Unihedron (aggiornato al <span id="dbu">-</span>): solo Italia, con luna sotto l'orizzonte o illuminazione fino al 10%. Date in ora UT. Località: GeoNames (CC BY 4.0). I punti entro 8 km sono uniti e mostrano la mediana, per notte, dell'anno più recente. Il gradiente è una stima tra questi valori: usa solo le misure degli ultimi 3 anni e compare solo dove i punti sono abbastanza vicini; non sostituisce una misura.</p>
+  <p style="font-size:9px;line-height:1.45;color:var(--mut);margin:4px 0 0">Include misure del database Unihedron (aggiornato al <span id="dbu">-</span>) e di BuioMetria Partecipativa: solo Italia, con luna sotto l'orizzonte o illuminazione fino al 10%. Date in ora UT. Località: GeoNames (CC BY 4.0). I punti entro 8 km sono uniti e mostrano la mediana, per notte, dell'anno più recente. Il gradiente è una stima tra questi valori: usa solo le misure degli ultimi 3 anni e compare solo dove i punti sono abbastanza vicini; non sostituisce una misura.</p>
   <div id="det" class="plate" style="display:none;margin-top:14px;padding:12px 16px">
     <div class="row" style="justify-content:space-between;margin-bottom:4px"><b id="dtit" style="font:500 19px/1.25 var(--sans)"></b><button id="dx" aria-label="Chiudi" style="min-height:32px;padding:2px 10px">Chiudi</button></div>
     <div id="trend" style="display:none;margin:8px 0 12px"></div>
@@ -219,7 +219,8 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);margin-bottom:10p
 <section>
 <h2>Fonti e crediti</h2>
 <ul>
-<li>Misure: <a href="https://unihedron.com/projects/darksky/database/">database Unihedron delle letture SQM</a>, filtrato per l'Italia. Criteri di filtro: solo misure all'interno dei confini italiani; luna sotto l'orizzonte oppure con illuminazione fino al 10%; valori SQM da 16 in su (i valori più bassi sono esclusi); coordinate approssimate a circa 3 km. Unihedron produce lo <a href="https://www.unihedron.com/projects/darksky/">Sky Quality Meter</a>.</li>
+<li>Misure: <a href="https://unihedron.com/projects/darksky/database/">database Unihedron delle letture SQM</a>, filtrato per l'Italia. Criteri di filtro: solo misure all'interno dei confini italiani; luna sotto l'orizzonte oppure con illuminazione fino al 10%; valori SQM da 16 in su (i valori più bassi sono esclusi); coordinate approssimate a circa 3 km. Unihedron produce lo <a href="https://www.unihedron.com/projects/darksky/">Sky Quality Meter</a>. Le misure di <a href="https://www.pibinko.org/bmp">BuioMetria Partecipativa</a> sono filtrate con gli stessi criteri e fatte con strumenti SQM Unihedron (modello non indicato).</li>
+<li>BuioMetria Partecipativa, <a href="https://www.pibinko.org/bmp">https://www.pibinko.org/bmp</a>. Dati con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>, usati con l'autorizzazione degli autori.</li>
 <li>Nomi delle località: <a href="https://www.geonames.org/">GeoNames</a>, licenza CC BY 4.0.</li>
 <li>Altitudine nel modulo: calcolata dalle coordinate con il servizio <a href="https://open-meteo.com/">Open-Meteo</a> (modello di elevazione Copernicus), solo quando il sito è online.</li>
 <li>Scala dei colori: coerente con le zone dell'inquinamento luminoso di <a href="https://www.science.org/doi/10.1126/sciadv.1600377">Falchi et al., 2016</a> (atlante mondiale) e <a href="https://djlorenz.github.io/astronomy/lp/colors.html">Lorenz, 2020</a> (scala dei colori).</li>
@@ -383,9 +384,10 @@ function altSoon() {
   }, 500);
 }
 $("al").addEventListener("input", function () { $("al").dataset.auto = "0"; $("alh").textContent = ""; });
-var DBROWS = [];
+var DBROWS = [], BMPROWS = [];
 function mapDB(rows) { return rows.map(function (x) { return { ts: x[0], sqm: x[1], lat: x[2], lon: x[3], luna: x[4] < 0 ? "sotto" : "sopra", lunaPct: x[5], luogo: x[6] || "Italia", bortle: bortle(x[1]), note: "", nome: "Database SQM", cognome: "Unihedron" }; }); }
-function all() { return data.concat(DBROWS).filter(function (r) { return r.sqm >= 16; }); }
+function mapBMP(rows) { return rows.map(function (x) { return { ts: x[0], sqm: x[1], lat: x[2], lon: x[3], luna: x[4] < 0 ? "sotto" : "sopra", lunaPct: x[5], luogo: x[6] || "Italia", bortle: bortle(x[1]), note: "", nome: "BuioMetria", cognome: "Partecipativa", fonte: "bmp" }; }); }
+function all() { return data.concat(DBROWS, BMPROWS).filter(function (r) { return r.sqm >= 16; }); }
 function med(a) { var b = a.slice().sort(function (x, y) { return x - y; }), n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; }
 function kmd(a, b) { var kx = 111.32 * Math.cos((a.lat + b.lat) / 2 * Math.PI / 180), dx = (a.lon - b.lon) * kx, dy = (a.lat - b.lat) * 111.32; return Math.sqrt(dx * dx + dy * dy); }
 function groups() {
@@ -700,7 +702,7 @@ function moonTxt(r) { return "Luna " + (r.luna === "sotto" ? "sotto" : "sopra") 
 function showDet(r) {
   $("trend").style.display = "none";
   var t = $("dtb"); t.innerHTML = ""; $("dtit").textContent = r.luogo; $("mi").textContent = "";
-  var rows = [["Data", fmt(r.ts)], ["SQM", Number(r.sqm).toFixed(2) + " mag/arcsec² · " + sclass(r.sqm).n], ["Bortle", "B" + r.bortle + " (stima)"], ["Luna", moonTxt(r)], ["SQM Meter", r.strumento ? r.strumento + ", media di " + r.letture + " letture" : "Database Unihedron"], ["Rilevatore", ((r.nome || "") + " " + (r.cognome || "")).trim() || "-"], ["Note", r.note || "-"], ["Posizione (circa 3 km)", r.lat.toFixed(4) + ", " + r.lon.toFixed(4)]];
+  var rows = [["Data", fmt(r.ts)], ["SQM", Number(r.sqm).toFixed(2) + " mag/arcsec² · " + sclass(r.sqm).n], ["Bortle", "B" + r.bortle + " (stima)"], ["Luna", moonTxt(r)], ["SQM Meter", r.strumento ? r.strumento + ", media di " + r.letture + " letture" : (r.fonte === "bmp" ? "SQM Unihedron (modello non indicato)" : "Database Unihedron")], ["Rilevatore", ((r.nome || "") + " " + (r.cognome || "")).trim() || "-"], ["Note", r.note || "-"], ["Posizione (circa 3 km)", r.lat.toFixed(4) + ", " + r.lon.toFixed(4)]];
   if (typeof r.quota === "number" && !isNaN(r.quota)) rows.push(["Altitudine", Math.round(r.quota) + " m s.l.m."]);
   rows.forEach(function (x) {
     var tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
@@ -841,6 +843,12 @@ $("add").onclick = function () {
   $("sq").value = ""; $("nt").value = ""; $("nm").value = ""; $("cg").value = ""; $("bo").textContent = ""; $("la").value = ""; $("lo").value = ""; updNW(); $("lm").value = ""; $("sm").value = ""; $("sn").value = ""; $("sz").checked = false; $("al").value = ""; $("al").dataset.auto = "1"; $("alh").textContent = ""; $("lp").value = ""; $("ap").textContent = ""; pick = null; drawMap();
 };
 
+function loadBMP() {
+  fetch("data/bmp.json?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
+    var n = mapBMP(j.rows), k = n.length + "|" + (n[0] ? n[0].ts : "");
+    if (k !== loadBMP.k) { loadBMP.k = k; BMPROWS = n; render(); }
+  }).catch(function () {});
+}
 function loadDB() {
   fetch("data/db.json?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
     var n = mapDB(j.rows), k = n.length + "|" + (n[0] ? n[0].ts : "");
@@ -848,8 +856,8 @@ function loadDB() {
     var u = $("dbu"); if (u) { var d = new Date(j.updated); u.textContent = isNaN(d) ? j.updated : pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); }
   }).catch(function () { var u = $("dbu"); if (u) u.textContent = "non disponibile"; });
 }
-setInterval(function () { if (!document.hidden) { loadDB(); if (sheet) load(true); } }, 60000);
-document.addEventListener("visibilitychange", function () { if (!document.hidden) { loadDB(); if (sheet) load(true); } });
+setInterval(function () { if (!document.hidden) { loadDB(); loadBMP(); if (sheet) load(true); } }, 60000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { loadDB(); loadBMP(); if (sheet) load(true); } });
 var CONTACTS = [
   { label: "Email", text: "overallphotons@gmail.com", href: "mailto:overallphotons@gmail.com" }
 ];
@@ -903,6 +911,7 @@ var u0 = sheet || fetchStore(UKEY) || "";
 if (u0) { sheet = u0; $("url").value = u0; }
 render();
 loadDB();
+loadBMP();
 if (sheet) load();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

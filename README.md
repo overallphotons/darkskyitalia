@@ -6,6 +6,7 @@ Mappa dell'Italia con le misure di qualità del cielo (Sky Quality Meter).
 
 - `index.html` è tutto il sito. All'apertura legge `data/db.json` e, se hai collegato il Google Sheet, rilegge il foglio ogni minuto.
 - Ogni notte, GitHub Actions (`.github/workflows/update-db.yml`) scarica il database Unihedron, tiene solo le misure italiane con luna sotto l'orizzonte o illuminazione fino al 10%, approssima le coordinate a circa 3 km e aggiorna `data/db.json`.
+- `data/bmp.json` contiene le misure di BuioMetria Partecipativa (ODbL 1.0, vedi `DATA-LICENSE.md`). Per aggiornarlo: `python3 scripts/import_bmp.py file_bmp.csv data/bmp.json`. Il workflow notturno non lo tocca.
 - Mappa e gradiente si ricalcolano nel browser con le regole attuali: unione dei punti entro 8 km, mediana per notte dell'anno più recente, gradiente solo con misure degli ultimi 3 anni.
 
 ## Pubblicazione
@@ -37,5 +38,5 @@ Il campo per l'indirizzo del foglio non compare sul sito. Scrivi l'URL dell'app 
 
 ## Fonti
 
-- Misure: database Unihedron (la licenza d'uso non è indicata: cita la fonte o chiedi a Unihedron).
+- Misure: database Unihedron (la licenza d'uso non è indicata: cita la fonte o chiedi a Unihedron) e BuioMetria Partecipativa (ODbL 1.0).
 - Località: GeoNames (CC BY 4.0). Confini: Natural Earth e Datamaps.
