@@ -10,6 +10,8 @@ import argparse, datetime, json, math, os, re, sys, urllib.request
 
 URL = "https://unihedron.com/projects/darksky/database/index.php?csv=true"
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from moonlib import moon  # noqa: E402
 POLYS = json.load(open(os.path.join(HERE, "italy.json")))["coordinates"]
 
 
@@ -108,6 +110,13 @@ def main():
             continue
         if b < 16:
             continue
+        if ma == 0 and mi == 0:
+            # dati della luna mancanti (accade per le misure più vecchie): li calcoliamo
+            try:
+                t = datetime.datetime.strptime(p[0], "%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc)
+                ma, mi = moon(t, la, lo)
+            except ValueError:
+                continue
         if not (35 <= la <= 48 and 6 <= lo <= 19) or not in_italy(lo, la):
             continue
         if not (ma < 0 or mi <= 10):
